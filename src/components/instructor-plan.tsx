@@ -8,13 +8,21 @@ const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString(undefined
 
 /** Pay the $99/mo instructor plan to HSW365 (Cash App or Zelle). Opens instantly with a 3-day grace while it's confirmed. */
 export function InstructorPayPanel() {
-  const { user, profile, membership, refreshMembership, refreshProfile } = useAuth();
+  const { user, profile, membership, refreshMembership, refreshProfile, isVip } = useAuth();
   const [method, setMethod] = useState<"cashapp" | "zelle">("cashapp");
   const [ref, setRef] = useState("");
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  if (isVip) {
+    return (
+      <div className="rounded-2xl bg-teal-50 border border-teal-300 p-5 text-sm">
+        <p className="font-semibold">Instructor plan included with VIP · Owner.</p>
+        <Link href="/dashboard" className="text-coral-600 font-medium">Go to your dashboard</Link>
+      </div>
+    );
+  }
   if (!user) return <Link href="/signup/instructor" className="flex items-center justify-center min-h-[56px] rounded-2xl bg-coral-600 hover:bg-coral-700 text-white font-semibold">Start teaching · ${INSTRUCTOR_PRICE}/mo</Link>;
 
   if (membership?.instructor_pending) {

@@ -86,7 +86,7 @@ function PayPanel() {
 }
 
 export default function Pricing() {
-  const { user, membership, isMember } = useAuth();
+  const { user, membership, isMember, isVip } = useAuth();
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-16 md:py-24 text-center">
@@ -110,12 +110,12 @@ export default function Pricing() {
           <span className="text-muted-foreground text-base">/mo</span>
         </div>
 
-        {!user && (
+        {!user && !isVip && (
           <Link href="/signup"><Button size="lg" className="w-full mb-8">Join CaptureItLive</Button></Link>
         )}
-        {user && isMember && (
+        {(isVip || (user && isMember)) && (
           <div className="rounded-2xl bg-teal-50 border border-teal-300 p-5 text-sm mb-8">
-            <p className="font-medium">Your membership is active{membership?.member_until ? ` through ${fmt(membership.member_until)}` : ""}.</p>
+            <p className="font-medium">{isVip ? "VIP · Owner: full access, nothing to pay." : `Your membership is active${membership?.member_until ? ` through ${fmt(membership.member_until)}` : ""}.`}</p>
             <Link href="/community" className="text-coral-600 font-medium">Go to the community →</Link>
           </div>
         )}

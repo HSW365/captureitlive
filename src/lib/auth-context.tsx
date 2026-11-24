@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, Profile } from "./supabase";
 import { OWNER_EMAILS } from "./config";
+import { useOwnerPin, ownerSessionSignIn } from "./owner";
 
 export interface Membership {
   member: boolean;
@@ -20,6 +21,10 @@ interface AuthContextValue {
   isMember: boolean;
   isInstructor: boolean;
   isOwner: boolean;
+  /** Owner PIN session or owner account: everything free, no checkout shown. */
+  isVip: boolean;
+  /** Sign in to the owner account with the owner PIN session. */
+  ownerSignIn: () => Promise<boolean>;
   refreshMembership: () => Promise<void>;
   requireMember: () => boolean;
   signUp: (email: string, password: string, fullName: string, role: "instructor" | "student") => Promise<{ error: string | null }>;
@@ -35,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [membership, setMembership] = useState<Membership | null>(null);
+  const pin = useOwnerPin();
+  const ownerTried = useRef<string | null>(null);
 
   async function loadMembership() {
     const { data } = await supabase.rpc("yogo_pay_status");
@@ -100,9 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) await loadMembership();
   }
 
-  const isMember = !!membership?.member || OWNER_EMAILS.includes((user?.email ?? "").toLowerCase());
   const isOwner = OWNER_EMAILS.includes((user?.email ?? "").toLowerCase());
-  const isInstructor = !!membership?.instructor || isOwner;
+  const isVip = isOwner || pin.owner;
+  const isMember = !!membership?.member || isVip;
+  const isInstructor = !!membership?.instructor || isVip;
+
+  async function ownerSignIn() {
+    if (!pin.owner || !pin.token) return false;
+    if (user) return true;
+    ownerTried.current = pin.token;
+    return ownerSessionSignIn(pin.token);
+  }
+
+  // Owner PIN on and nobody signed in: sign in to the owner account once per PIN session.
+  useEffect(() => {
+    if (loading || user || !pin.owner || !pin.token || ownerTried.current === pin.token) return;
+    ownerTried.current = pin.token;
+    ownerSessionSignIn(pin.token);
+  }, [loading, user, pin.owner, pin.token]);
 
   // Paid membership gates every action. Sends non-members to checkout.
   function requireMember() {
@@ -112,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, isVip, ownerSignIn, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

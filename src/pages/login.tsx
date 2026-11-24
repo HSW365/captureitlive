@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, isVip, ownerSignIn } = useAuth();
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,6 +20,15 @@ export default function Login() {
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) return setError(error);
+    setLocation("/community");
+  }
+
+  async function onOwner() {
+    setError(null);
+    setLoading(true);
+    const ok = await ownerSignIn();
+    setLoading(false);
+    if (!ok) return setError("Owner PIN sign-in is not switched on for CaptureItLive yet. Log in with your owner email.");
     setLocation("/community");
   }
 
@@ -38,6 +47,7 @@ export default function Login() {
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={loading}>{loading ? "Logging in…" : "Log in"}</Button>
+        {isVip && <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={onOwner}>Continue as owner (PIN)</Button>}
       </form>
       <p className="text-sm text-muted-foreground mt-6 text-center">
         New to CaptureItLive? <Link href="/signup" className="text-coral-600 font-medium">Create an account</Link>

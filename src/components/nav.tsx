@@ -16,7 +16,7 @@ const links = [
 
 export function Nav() {
   const [location] = useLocation();
-  const { user, profile, signOut, isOwner } = useAuth();
+  const { user, profile, signOut, isOwner, isVip } = useAuth();
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,6 +43,7 @@ export function Nav() {
         <div className="hidden md:flex items-center gap-3">
           {user && profile ? (
             <>
+              {isVip && <span className="text-xs font-mono uppercase tracking-widest text-teal-700 bg-teal-50 border border-teal-300 px-2.5 py-1 rounded-full" title="Owner PIN session: everything is free">VIP · Owner</span>}
               {isOwner && <Link href="/admin/payouts" className="text-xs font-mono uppercase tracking-widest text-coral-600 px-2">Owner</Link>}
               <Link href="/messages" className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Messages">
                 <MessageCircle size={20} />
@@ -54,8 +55,9 @@ export function Nav() {
             </>
           ) : (
             <>
+              {isVip && <span className="text-xs font-mono uppercase tracking-widest text-teal-700 bg-teal-50 border border-teal-300 px-2.5 py-1 rounded-full" title="Owner PIN session: everything is free">VIP · Owner</span>}
               <Link href="/login"><Button variant="ghost" size="sm">Log in</Button></Link>
-              <Link href="/pricing"><Button size="sm">Join CaptureItLive</Button></Link>
+              {!isVip && <Link href="/pricing"><Button size="sm">Join CaptureItLive</Button></Link>}
             </>
           )}
         </div>
@@ -72,6 +74,7 @@ export function Nav() {
               {l.label}
             </Link>
           ))}
+          {isVip && <span className="text-xs font-mono uppercase tracking-widest text-teal-700">VIP · Owner</span>}
           {user && profile ? (
             <>
               <Link href="/messages" onClick={() => setOpen(false)} className="text-sm font-medium">Messages</Link>
