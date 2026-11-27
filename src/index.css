@@ -199,3 +199,6 @@ html.arena-root footer { border-color: #25252F; color: #9A9AA6; background: #0A0
 html.arena-root footer * { color: #9A9AA6; }
 
 @keyframes giftpop { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.03); opacity: 1 } 100% { transform: scale(1) } }
+
+/* Owner login opens from the footer link; the floating tab covered the menu */
+.hswo-tab { display: none !important; }

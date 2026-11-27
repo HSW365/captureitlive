@@ -225,7 +225,7 @@ function NewClassDialog({ instructorId, onCreated }: { instructorId: string; onC
         {form.session_type === "in-person" ? (
           <div><Label>Location</Label><Input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
         ) : (
-          <div><Label>Meeting link</Label><Input value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} /></div>
+          <div><Label>Outside meeting link (optional, you can go live right in the app)</Label><Input value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} /></div>
         )}
         <div><Label>Starts at</Label><Input type="datetime-local" required value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} /></div>
         <div className="grid grid-cols-2 gap-3">

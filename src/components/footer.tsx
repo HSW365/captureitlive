@@ -12,8 +12,12 @@ export function Footer() {
           <Link href="/community" className="hover:text-foreground">Community</Link>
           <Link href="/instructors" className="hover:text-foreground">Instructors</Link>
           <Link href="/classes" className="hover:text-foreground">Classes</Link>
+          <Link href="/learn" className="hover:text-foreground">Learn</Link>
+          <Link href="/academy" className="hover:text-foreground">Academy</Link>
+          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
+          <button type="button" onClick={() => (window as unknown as { HSW_OWNER_OPEN?: () => void }).HSW_OWNER_OPEN?.()} className="hover:text-foreground">Owner login</button>
         </div>
       </div>
     </footer>

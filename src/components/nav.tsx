@@ -16,7 +16,7 @@ const links = [
 
 export function Nav() {
   const [location] = useLocation();
-  const { user, profile, signOut, isOwner } = useAuth();
+  const { user, profile, signOut, isOwner, coOwnerInvited } = useAuth();
   const [open, setOpen] = useState(false);
 
   return (
@@ -44,6 +44,7 @@ export function Nav() {
           {user && profile ? (
             <>
               {isOwner && <Link href="/admin/payouts" className="text-xs font-mono uppercase tracking-widest text-coral-600 px-2">Owner</Link>}
+              {(isOwner || coOwnerInvited) && <Link href="/requests" className="text-xs font-mono uppercase tracking-widest text-coral-600 px-2">Changes</Link>}
               <Link href="/messages" className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Messages">
                 <MessageCircle size={20} />
               </Link>
@@ -74,6 +75,8 @@ export function Nav() {
           ))}
           {user && profile ? (
             <>
+              {isOwner && <Link href="/admin/payouts" onClick={() => setOpen(false)} className="text-sm font-medium">Owner</Link>}
+              {(isOwner || coOwnerInvited) && <Link href="/requests" onClick={() => setOpen(false)} className="text-sm font-medium">Request a change</Link>}
               <Link href="/messages" onClick={() => setOpen(false)} className="text-sm font-medium">Messages</Link>
               <Link href="/dashboard" onClick={() => setOpen(false)} className="text-sm font-medium">Dashboard</Link>
               <Button variant="outline" size="sm" onClick={() => signOut()}>Sign out</Button>

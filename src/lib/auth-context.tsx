@@ -20,6 +20,7 @@ interface AuthContextValue {
   isMember: boolean;
   isInstructor: boolean;
   isOwner: boolean;
+  coOwnerInvited: boolean;
   refreshMembership: () => Promise<void>;
   requireMember: () => boolean;
   signUp: (email: string, password: string, fullName: string, role: "instructor" | "student") => Promise<{ error: string | null }>;
@@ -35,10 +36,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [membership, setMembership] = useState<Membership | null>(null);
+  const [coOwner, setCoOwner] = useState({ active: false, invited: false });
 
   async function loadMembership() {
     const { data } = await supabase.rpc("yogo_pay_status");
     setMembership((data as Membership) ?? null);
+    const { data: co } = await supabase.rpc("yogo_co_owner_status");
+    setCoOwner((co as { active: boolean; invited: boolean }) ?? { active: false, invited: false });
   }
 
   async function loadProfile(userId: string) {
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
         setMembership(null);
+        setCoOwner({ active: false, invited: false });
       }
     });
 
@@ -100,8 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) await loadMembership();
   }
 
-  const isMember = !!membership?.member || OWNER_EMAILS.includes((user?.email ?? "").toLowerCase());
-  const isOwner = OWNER_EMAILS.includes((user?.email ?? "").toLowerCase());
+  // Primary owners by email; co-owners only after the database confirms their claimed invite.
+  const isOwner = OWNER_EMAILS.includes((user?.email ?? "").toLowerCase()) || (!!user && coOwner.active);
+  const isMember = !!membership?.member || isOwner;
+  const coOwnerInvited = !!user && coOwner.invited;
   const isInstructor = !!membership?.instructor || isOwner;
 
   // Paid membership gates every action. Sends non-members to checkout.
@@ -112,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, coOwnerInvited, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

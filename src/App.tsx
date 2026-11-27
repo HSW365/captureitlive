@@ -29,6 +29,7 @@ import AcademySport from "@/pages/academy-sport";
 import LessonPage from "@/pages/lesson";
 import Train from "@/pages/train";
 import Start from "@/pages/start";
+import Requests from "@/pages/requests";
 
 function Shell() {
   const [loc] = useLocation();
@@ -64,6 +65,7 @@ function Shell() {
             <Route path="/train" component={Train} />
             <Route path="/start" component={Start} />
             <Route path="/admin/payouts" component={AdminPayouts} />
+            <Route path="/requests">{() => <ProtectedRoute><Requests /></ProtectedRoute>}</Route>
             <Route path="/privacy" component={Privacy} />
             <Route path="/terms" component={Terms} />
             <Route component={NotFound} />

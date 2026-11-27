@@ -86,13 +86,48 @@ function Composer({ onPosted }: { onPosted: () => void }) {
   );
 }
 
+function Comments({ postId }: { postId: string }) {
+  const { user, requireMember } = useAuth();
+  const qc = useQueryClient();
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const { data = [] } = useQuery({
+    queryKey: ["comments", postId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("yogo_post_comments").select("*, author:yogo_profiles(full_name)").eq("post_id", postId).order("created_at");
+      if (error) throw error;
+      return data as { id: string; content: string; author: { full_name: string } | null }[];
+    },
+  });
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim() || !requireMember() || !user) return;
+    const { error } = await supabase.from("yogo_post_comments").insert({ post_id: postId, author_id: user.id, content: text.trim() });
+    if (error) return setError(error.message);
+    setText(""); setError(null);
+    qc.invalidateQueries({ queryKey: ["comments", postId] });
+    qc.invalidateQueries({ queryKey: ["feed"] });
+  }
+  return (
+    <div className="mt-4 border-t border-border pt-4 space-y-3">
+      {data.map((c) => <p key={c.id} className="text-sm"><span className="font-medium">{c.author?.full_name}</span> {c.content}</p>)}
+      <form onSubmit={send} className="flex gap-2">
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a comment…" aria-label="Write a comment" className="flex-1 min-w-0 h-10 rounded-full border border-border bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <Button size="sm" type="submit" disabled={!text.trim()}>Reply</Button>
+      </form>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 function PostCard({ post }: { post: Post }) {
   const { user, requireMember } = useAuth();
+  const [showComments, setShowComments] = useState(false);
   const qc = useQueryClient();
 
   const toggleLike = useMutation({
     mutationFn: async () => {
-      if (!user) return;
+      if (!user) { requireMember(); return; }
       if (!post.liked_by_me && !requireMember()) return;
       if (post.liked_by_me) {
         await supabase.from("yogo_post_likes").delete().eq("post_id", post.id).eq("user_id", user.id);
@@ -118,8 +153,9 @@ function PostCard({ post }: { post: Post }) {
         <button onClick={() => toggleLike.mutate()} className={`flex items-center gap-1.5 text-sm transition-colors ${post.liked_by_me ? "text-coral-600" : "hover:text-coral-600"}`}>
           <Heart size={16} fill={post.liked_by_me ? "currentColor" : "none"} /> {post.like_count}
         </button>
-        <span className="flex items-center gap-1.5 text-sm"><MessageCircle size={16} /> {post.comment_count}</span>
+        <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} aria-label="Comments" className="flex items-center gap-1.5 text-sm hover:text-coral-600"><MessageCircle size={16} /> {post.comment_count}</button>
       </div>
+      {showComments && <Comments postId={post.id} />}
     </div>
   );
 }

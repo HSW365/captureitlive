@@ -12,6 +12,7 @@ import { PayInstructor, money } from "@/components/pay-instructor";
 import { Heart } from "lucide-react";
 import { LiveGifts } from "@/components/gift-panel";
 import { isLive } from "@/lib/gifts";
+import { LiveRoom } from "@/components/live-room";
 
 export default function ClassDetail() {
   const { id } = useParams<{ id: string }>();
@@ -95,8 +96,10 @@ export default function ClassDetail() {
         <p className="mt-4 text-sm"><span className="text-muted-foreground">Location: </span>{cls.location}</p>
       )}
       {cls.session_type === "virtual" && cls.meeting_link && myRsvp && (
-        <p className="mt-4 text-sm"><span className="text-muted-foreground">Meeting link: </span><a href={cls.meeting_link} className="text-coral-600 underline">{cls.meeting_link}</a></p>
+        <p className="mt-4 text-sm"><span className="text-muted-foreground">Extra meeting link: </span><a href={cls.meeting_link} className="text-coral-600 underline">{cls.meeting_link}</a></p>
       )}
+
+      {cls.session_type !== "in-person" && <LiveRoom classId={cls.id} host={mine} booked={!!myRsvp} />}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {mine ? (

@@ -1,0 +1,7 @@
+# CaptureItLive
+
+> Yoga community web app by HSW365 Media LLC: browse classes and instructors, join live online sessions, post and message.
+
+- [Home](https://hsw365.github.io/captureitlive/)
+- [Classes](https://hsw365.github.io/captureitlive/#/classes)
+- [Pricing](https://hsw365.github.io/captureitlive/#/pricing)
