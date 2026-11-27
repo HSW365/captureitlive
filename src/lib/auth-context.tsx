@@ -95,6 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut();
+    try { localStorage.removeItem("hsw_owner"); } catch { /* storage unavailable */ }
+    window.HSW_OWNER = false;
+    document.documentElement.classList.remove("hsw-owner");
   }
 
   async function refreshProfile() {
@@ -110,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isMember = !!membership?.member || isOwner;
   const coOwnerInvited = !!user && coOwner.invited;
   const isInstructor = !!membership?.instructor || isOwner;
+
+  window.HSW_APP_SIGNED = isOwner;
 
   // Paid membership gates every action. Sends non-members to checkout.
   function requireMember() {

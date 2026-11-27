@@ -65,7 +65,8 @@
     else { h.textContent = "Owner login"; p.textContent = "Enter your PIN."; go.textContent = "ENTER"; lnk.textContent = "Forgot PIN"; lnk.style.display = ""; }
   }
   function open() {
-    if (window.HSW_OWNER) { if (confirm("Sign out of owner mode?")) setOwner(false); return; }
+    if (window.HSW_OWNER && window.HSW_APP_TOKEN && !window.HSW_APP_SIGNED) setOwner(false);
+    if (window.HSW_OWNER) { if (confirm("Sign out of owner mode?")) { setOwner(false); if (window.HSW_APP_SIGNOUT) window.HSW_APP_SIGNOUT(); } return; }
     ov.classList.add("open");
     call({ a: "status" }).then(function (s) { setMode(s && s.set === false ? "setup" : "login"); setTimeout(function () { (mode === "setup" ? code : pin).focus(); }, 30); });
     setMode("login");
@@ -82,7 +83,12 @@
     go.disabled = true; msg.textContent = "";
     call(mode === "setup" ? { a: "setup", code: code.value, pin: pin.value } : { a: "login", pin: pin.value }).then(function (r) {
       go.disabled = false;
-      if (r && r.ok && r.token) { setOwner(true, r.token); close(); }
+      if (r && r.ok && r.token) {
+        setOwner(true, r.token);
+        if (!window.HSW_APP_TOKEN) return close();
+        go.disabled = true;
+        window.HSW_APP_TOKEN(r.token).then(function (err) { go.disabled = false; if (err) msg.textContent = err; else { window.HSW_APP_SIGNED = true; close(); } });
+      }
       else if (r && r.needSetup) { setMode("setup"); msg.textContent = r.error; }
       else { msg.textContent = (r && r.error) || "Try again."; pin.value = ""; }
     });
