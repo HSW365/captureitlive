@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { Router, Switch, Route, useLocation } from "wouter";
+import { Router, Switch, Route } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { Nav } from "@/components/nav";
 import { Footer } from "@/components/footer";
@@ -24,22 +23,13 @@ import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import NotFound from "@/pages/not-found";
 import AdminPayouts from "@/pages/admin-payouts";
-import Academy from "@/pages/academy";
-import AcademySport from "@/pages/academy-sport";
-import LessonPage from "@/pages/lesson";
-import Train from "@/pages/train";
-import Start from "@/pages/start";
 import Requests from "@/pages/requests";
 
 function Shell() {
-  const [loc] = useLocation();
-  const arena = loc === "/start" || loc === "/train" || loc.startsWith("/academy") || loc.startsWith("/lesson");
-  const bare = loc === "/start";
-  useEffect(() => { document.documentElement.classList.toggle("arena-root", arena); }, [arena]);
   return (
       <div className="min-h-screen flex flex-col">
-        {!bare && <Nav />}
-        {!bare && <MembershipBar />}
+        <Nav />
+        <MembershipBar />
         <main className="flex-1">
           <Switch>
             <Route path="/" component={Landing} />
@@ -59,11 +49,6 @@ function Shell() {
             <Route path="/messages/:id">{() => <MemberRoute><Messages /></MemberRoute>}</Route>
             <Route path="/dashboard">{() => <MemberRoute><Dashboard /></MemberRoute>}</Route>
             <Route path="/profile/edit">{() => <ProtectedRoute><ProfileEdit /></ProtectedRoute>}</Route>
-            <Route path="/academy" component={Academy} />
-            <Route path="/academy/:sport" component={AcademySport} />
-            <Route path="/lesson/:id" component={LessonPage} />
-            <Route path="/train" component={Train} />
-            <Route path="/start" component={Start} />
             <Route path="/admin/payouts" component={AdminPayouts} />
             <Route path="/requests">{() => <ProtectedRoute><Requests /></ProtectedRoute>}</Route>
             <Route path="/privacy" component={Privacy} />
@@ -71,7 +56,7 @@ function Shell() {
             <Route component={NotFound} />
           </Switch>
         </main>
-        {!bare && <Footer />}
+        <Footer />
       </div>
   );
 }

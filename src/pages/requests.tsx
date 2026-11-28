@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 const KINDS = [["add", "Add something"], ["change", "Change something"], ["remove", "Take something away"]] as const;
-const PAGES = ["Home page", "Community", "Instructors", "Classes", "Learn", "Academy", "Pricing", "Messages", "Dashboard", "Whole site"];
+const PAGES = ["Home page", "Community", "Instructors", "Classes", "Learn", "Pricing", "Messages", "Dashboard", "Whole site"];
 
 interface Request { id: string; kind: string; page: string; details: string; status: string; reply: string | null; created_at: string }
 
