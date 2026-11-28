@@ -11,8 +11,9 @@ import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { InstructorPayPanel } from "@/components/instructor-plan";
-import { money, payMethods } from "@/components/pay-instructor";
-import { INSTRUCTOR_MIN_CLASS } from "@/lib/config";
+import { money, payMethods, subMethods } from "@/components/pay-instructor";
+import { isCurrent, type Subscription } from "@/components/subscribe";
+import { INSTRUCTOR_MIN_CLASS, MEMBERSHIP_PRICE } from "@/lib/config";
 import { Copy, Check, Gift } from "lucide-react";
 import { loadWallet, CASHOUT_MIN_CENTS, giftById, type GiftRow } from "@/lib/gifts";
 
@@ -89,7 +90,7 @@ function GiftEarnings({ profile }: { profile: Profile }) {
   );
 }
 
-interface ClassPayment { id: string; class_id: string | null; student_id: string; kind: "class" | "tip"; amount_cents: number; method: string; reference: string | null; status: "reported" | "confirmed" | "rejected"; created_at: string; student?: { full_name: string } | null; cls?: { title: string } | null }
+interface ClassPayment { id: string; class_id: string | null; student_id: string; kind: "class" | "tip" | "subscription"; amount_cents: number; method: string; reference: string | null; status: "reported" | "confirmed" | "rejected"; created_at: string; student?: { full_name: string } | null; cls?: { title: string } | null }
 
 function InviteLink({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
@@ -122,6 +123,7 @@ function Earnings({ instructorId }: { instructorId: string }) {
   async function decide(id: string, confirm: boolean) {
     await supabase.rpc("yogo_class_pay_decide", { p_id: id, p_confirm: confirm });
     qc.invalidateQueries({ queryKey: ["earnings", instructorId] });
+    qc.invalidateQueries({ queryKey: ["subscribers", instructorId] });
     qc.invalidateQueries({ queryKey: ["my-classes"] });
   }
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
@@ -138,12 +140,12 @@ function Earnings({ instructorId }: { instructorId: string }) {
         ))}
       </div>
       <h3 className="text-sm font-semibold mt-6 mb-3">To confirm {pending.length > 0 && <span className="ml-1 text-coral-600">{pending.length}</span>}</h3>
-      {pending.length === 0 && <p className="text-sm text-muted-foreground">No payments waiting. When a student pays you, check your app and confirm it here. Confirming a class payment books their seat.</p>}
+      {pending.length === 0 && <p className="text-sm text-muted-foreground">No payments waiting. When a student pays you, check your app and confirm it here. Confirming a subscription opens your classes to them. Confirming a class payment books their seat.</p>}
       <div className="space-y-2">
         {pending.map((p) => (
           <div key={p.id} className="rounded-xl border border-border p-4 flex flex-wrap items-center gap-3 justify-between">
             <div className="text-sm">
-              <p className="font-medium">{money(p.amount_cents)} {p.kind === "tip" ? "tip" : "class"} from {p.student?.full_name ?? "a student"}</p>
+              <p className="font-medium">{money(p.amount_cents)} {p.kind} from {p.student?.full_name ?? "a student"}</p>
               <p className="text-xs text-muted-foreground">{p.method}{p.reference ? ` · ${p.reference}` : ""}{p.cls?.title ? ` · ${p.cls.title}` : ""} · {format(new Date(p.created_at), "MMM d, h:mm a")}</p>
             </div>
             <div className="flex gap-2">
@@ -159,13 +161,87 @@ function Earnings({ instructorId }: { instructorId: string }) {
           <div className="space-y-1">
             {confirmed.slice(0, 10).map((p) => (
               <div key={p.id} className="flex justify-between text-sm py-2 border-b border-border">
-                <span>{p.student?.full_name ?? "Student"} · {p.kind === "tip" ? "Tip" : p.cls?.title ?? "Class"}</span>
+                <span>{p.student?.full_name ?? "Student"} · {p.kind === "tip" ? "Tip" : p.kind === "subscription" ? "Subscription" : p.cls?.title ?? "Class"}</span>
                 <span className="font-mono">{money(p.amount_cents)}</span>
               </div>
             ))}
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+function Subscribers({ instructorId }: { instructorId: string }) {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["subscribers", instructorId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("yogo_subscriptions")
+        .select("*, student:yogo_profiles!yogo_subscriptions_student_id_fkey(full_name)")
+        .eq("instructor_id", instructorId).eq("active", true).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as (Subscription & { student?: { full_name: string } | null })[];
+    },
+  });
+  async function remove(id: string, name: string) {
+    if (!window.confirm(`Remove ${name}? They lose access to your classes.`)) return;
+    await supabase.rpc("yogo_sub_remove", { p_student: id });
+    qc.invalidateQueries({ queryKey: ["subscribers", instructorId] });
+  }
+  const current = (data ?? []).filter(isCurrent);
+  const lapsed = (data ?? []).filter((s) => !isCurrent(s));
+  const newThisMonth = current.filter((s) => { const d = new Date(s.created_at), n = new Date(); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }).length;
+  return (
+    <section className="mb-12">
+      <h2 className="font-display text-xl font-medium mb-4">Your progress</h2>
+      <div className="rounded-3xl bg-moss-900 text-white p-6 grid grid-cols-2 gap-4">
+        <div><p className="font-display text-5xl font-medium">{isLoading ? "–" : current.length}</p><p className="text-sm opacity-60 mt-1">subscribers{newThisMonth > 0 ? ` · ${newThisMonth} new this month` : ""}</p></div>
+        <div><p className="font-display text-5xl font-medium">{isLoading ? "–" : money(current.length * MEMBERSHIP_PRICE * 100)}</p><p className="text-sm opacity-60 mt-1">a month, before processing fees</p></div>
+      </div>
+      {!isLoading && (data?.length ?? 0) === 0 && <p className="text-sm text-muted-foreground mt-3">No subscribers yet. Share your invite link above.</p>}
+      <div className="mt-3 space-y-1">
+        {[...current, ...lapsed].map((s) => {
+          const name = s.student?.full_name ?? "Student";
+          return (
+            <div key={s.student_id} className="flex items-center justify-between gap-3 text-sm py-2 border-b border-border">
+              <span className="min-w-0">
+                <span className="block font-medium truncate">{name}</span>
+                <span className={`block text-xs ${isCurrent(s) ? "text-muted-foreground" : "text-destructive"}`}>
+                  {!s.paid_until ? "Card, renews monthly" : `${isCurrent(s) ? "Paid through" : "Ended"} ${format(new Date(s.paid_until), "MMM d")} · ${s.method}`}
+                </span>
+              </span>
+              <Button size="sm" variant="outline" onClick={() => remove(s.student_id, name)}>Remove</Button>
+            </div>
+          );
+        })}
+      </div>
+      {current.some((s) => !s.paid_until) && <p className="text-xs text-muted-foreground mt-3">Card renewals show in your Stripe account. If someone cancels there, remove them here.</p>}
+    </section>
+  );
+}
+
+function MySubscriptions({ studentId }: { studentId: string }) {
+  const { data } = useQuery({
+    queryKey: ["my-subs", studentId],
+    queryFn: async () => {
+      const { data } = await supabase.from("yogo_subscriptions")
+        .select("*, instructor:yogo_profiles!yogo_subscriptions_instructor_id_fkey(full_name)").eq("student_id", studentId);
+      return (data ?? []) as (Subscription & { instructor?: { full_name: string } | null })[];
+    },
+  });
+  return (
+    <section className="mb-12">
+      <h2 className="font-display text-xl font-medium mb-4">Your instructors</h2>
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">No subscriptions yet. <Link href="/instructors" className="text-coral-600">Choose an instructor</Link>.</p>}
+      <div className="space-y-3">
+        {data?.map((s) => (
+          <Link key={s.instructor_id} href={`/instructors/${s.instructor_id}`} className="flex justify-between gap-3 rounded-xl border border-border p-4 hover:border-coral-300 text-sm">
+            <span className="font-medium">{s.instructor?.full_name}</span>
+            <span className="text-muted-foreground">{!isCurrent(s) ? "Ended · renew" : s.paid_until ? `Through ${format(new Date(s.paid_until), "MMM d")}` : "Renews monthly"}</span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }
@@ -301,15 +377,16 @@ export default function Dashboard() {
       {profile.role === "instructor" && isInstructor && (
         <div className="mb-12 grid gap-4">
           <InviteLink id={profile.id} />
-          {payMethods(profile).length === 0 && (
+          {subMethods(profile).length === 0 && (
             <Link href="/profile/edit" className="rounded-2xl border border-coral-300 bg-coral-50 p-5 block">
               <p className="font-semibold text-sm">Add how students pay you</p>
-              <p className="text-xs text-muted-foreground mt-1">Add your Cash App, Venmo, PayPal or Zelle so students can pay for classes and tip you.</p>
+              <p className="text-xs text-muted-foreground mt-1">Add your Cash App, Venmo, PayPal or Zelle so students can subscribe, pay for classes and tip you.</p>
             </Link>
           )}
         </div>
       )}
 
+      {profile.role === "instructor" && <Subscribers instructorId={profile.id} />}
       {profile.role === "instructor" && isInstructor && <GiftEarnings profile={profile} />}
       {profile.role === "instructor" && isInstructor && <Earnings instructorId={profile.id} />}
 
@@ -333,6 +410,8 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {profile.role === "student" && <MySubscriptions studentId={profile.id} />}
 
       {profile.role === "student" && (
         <section className="mb-12">

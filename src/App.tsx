@@ -47,7 +47,7 @@ function Shell() {
             <Route path="/learn" component={Learn} />
             <Route path="/messages">{() => <MemberRoute><Messages /></MemberRoute>}</Route>
             <Route path="/messages/:id">{() => <MemberRoute><Messages /></MemberRoute>}</Route>
-            <Route path="/dashboard">{() => <MemberRoute><Dashboard /></MemberRoute>}</Route>
+            <Route path="/dashboard">{() => <ProtectedRoute><Dashboard /></ProtectedRoute>}</Route>
             <Route path="/profile/edit">{() => <ProtectedRoute><ProfileEdit /></ProtectedRoute>}</Route>
             <Route path="/admin/payouts" component={AdminPayouts} />
             <Route path="/requests">{() => <ProtectedRoute><Requests /></ProtectedRoute>}</Route>

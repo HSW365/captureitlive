@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { PayInstructor, money } from "@/components/pay-instructor";
 import { supabase, Profile, YogaClass } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { SubscribeButton } from "@/components/subscribe";
 import { findOrCreateConversation } from "@/lib/messaging";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,7 @@ export default function InstructorProfile() {
         <div className="mb-10 rounded-3xl bg-moss-900 text-white p-7">
           <p className="text-xs font-mono uppercase tracking-widest opacity-70">You're invited</p>
           <h2 className="font-display text-3xl font-medium mt-2">Train with {profile.full_name.split(" ")[0]} on CaptureItLive</h2>
-          <p className="opacity-80 mt-2 text-sm">Book {profile.full_name.split(" ")[0]}'s classes below, pay them directly, and join the community.</p>
+          <p className="opacity-80 mt-2 text-sm">Subscribe to {profile.full_name.split(" ")[0]} for $8 a month, join their classes and meet their community.</p>
           {!user && <Link href="/signup"><Button className="mt-5">Create my account</Button></Link>}
         </div>
       )}
@@ -108,6 +109,8 @@ export default function InstructorProfile() {
           </div>
         )}
       </div>
+
+      {profile.role === "instructor" && user?.id !== profile.id && <SubscribeButton instructor={profile} className="mt-6" />}
 
       {profile.bio && <p className="mt-6 text-sm leading-relaxed">{profile.bio}</p>}
 

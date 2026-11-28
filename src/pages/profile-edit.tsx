@@ -23,6 +23,7 @@ export default function ProfileEdit() {
     pay_paypal: profile?.pay_paypal ?? "",
     pay_zelle: profile?.pay_zelle ?? "",
     pay_stripe: profile?.pay_stripe ?? "",
+    pay_stripe_sub: profile?.pay_stripe_sub ?? "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +32,8 @@ export default function ProfileEdit() {
     e.preventDefault();
     if (!profile) return;
     setError(null);
+    const stripeSub = form.pay_stripe_sub.trim().split("?")[0];
+    if (stripeSub && !/^https:\/\/(buy|donate)\.stripe\.com\/[A-Za-z0-9_]+$/.test(stripeSub)) return setError("Paste your $8 monthly Stripe link. It starts with https://buy.stripe.com/");
     const stripe = form.pay_stripe.trim().split("?")[0];
     if (stripe && !/^https:\/\/(buy|donate)\.stripe\.com\/[A-Za-z0-9_]+$/.test(stripe)) return setError("Paste your Stripe payment link. It starts with https://buy.stripe.com/ or https://donate.stripe.com/");
     setSaving(true);
@@ -47,6 +50,7 @@ export default function ProfileEdit() {
       pay_paypal: form.pay_paypal.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, "") || null,
       pay_zelle: form.pay_zelle.trim() || null,
       pay_stripe: stripe || null,
+      pay_stripe_sub: stripeSub || null,
       updated_at: new Date().toISOString(),
     }).eq("id", profile.id);
     if (error) { setSaving(false); return setError(error.message); }
@@ -75,10 +79,15 @@ export default function ProfileEdit() {
           <div className="rounded-2xl border border-border p-5 space-y-4">
             <div>
               <p className="font-display text-lg font-medium">How students pay you</p>
-              <p className="text-xs text-muted-foreground mt-1">Class fees and tips go straight to you. Add at least one.</p>
+              <p className="text-xs text-muted-foreground mt-1">Subscriptions, class fees and tips go straight to you. Add at least one.</p>
             </div>
             <div>
-              <Label>Stripe payment link (cards, Apple Pay)</Label>
+              <Label>$8 monthly subscription link (Stripe)</Label>
+              <Input value={form.pay_stripe_sub} onChange={(e) => setForm({ ...form, pay_stripe_sub: e.target.value })} placeholder="https://buy.stripe.com/..." inputMode="url" autoCapitalize="none" />
+              <p className="text-xs text-muted-foreground mt-1">In your Stripe account, create a Payment Link for a recurring $8 per month price. Cards then renew on their own.</p>
+            </div>
+            <div>
+              <Label>Stripe payment link for classes and tips</Label>
               <Input value={form.pay_stripe} onChange={(e) => setForm({ ...form, pay_stripe: e.target.value })} placeholder="https://buy.stripe.com/..." inputMode="url" autoCapitalize="none" />
               <p className="text-xs text-muted-foreground mt-1">In your own Stripe account, create a Payment Link where customers choose the amount, then paste it here. Your bank details stay with Stripe, and only Stripe's processing fee comes out.</p>
             </div>

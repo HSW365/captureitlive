@@ -22,7 +22,7 @@ export default function Onboarding() {
     await supabase.from("yogo_profiles").update({ headline, bio, location }).eq("id", profile.id);
     await refreshProfile();
     setSaving(false);
-    setLocation(isMember ? "/community" : "/pricing");
+    setLocation(isMember ? "/community" : profile.role === "instructor" ? "/pricing" : "/instructors");
   }
 
   return (

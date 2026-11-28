@@ -12,11 +12,12 @@ import { PayInstructor, money } from "@/components/pay-instructor";
 import { Heart } from "lucide-react";
 import { LiveGifts } from "@/components/gift-panel";
 import { isLive } from "@/lib/gifts";
+import { SubscribeButton, useSubscription } from "@/components/subscribe";
 import { LiveRoom } from "@/components/live-room";
 
 export default function ClassDetail() {
   const { id } = useParams<{ id: string }>();
-  const { user, profile, requireMember, isOwner } = useAuth();
+  const { user, profile, isOwner } = useAuth();
   const qc = useQueryClient();
   const [pay, setPay] = useState<null | "class" | "tip">(null);
 
@@ -47,10 +48,11 @@ export default function ClassDetail() {
     enabled: !!user,
   });
 
+  const { data: subState } = useSubscription(cls?.instructor_id);
+
   const toggleRsvp = useMutation({
     mutationFn: async () => {
       if (!user || !id) return;
-      if (!myRsvp && !requireMember()) return;
       if (myRsvp) {
         await supabase.from("yogo_class_rsvps").delete().eq("class_id", id).eq("student_id", user.id);
       } else {
@@ -99,19 +101,23 @@ export default function ClassDetail() {
         <p className="mt-4 text-sm"><span className="text-muted-foreground">Extra meeting link: </span><a href={cls.meeting_link} className="text-coral-600 underline">{cls.meeting_link}</a></p>
       )}
 
-      {cls.session_type !== "in-person" && <LiveRoom classId={cls.id} host={mine} booked={!!myRsvp} />}
+      {cls.session_type !== "in-person" && <LiveRoom classId={cls.id} host={mine} booked={!!myRsvp && (paid || isOwner || !!subState?.active)} />}
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {mine ? (
           <Link href="/dashboard"><Button variant="outline">Manage in dashboard</Button></Link>
         ) : !profile ? (
           <Link href={paid ? "/signup" : "/login"}><Button>{paid ? `Book for ${money(cls.price_cents)}` : "Log in to RSVP"}</Button></Link>
+        ) : myRsvp && !paid && !isOwner && subState && !subState.active && cls.instructor ? (
+          <SubscribeButton instructor={cls.instructor} />
         ) : myRsvp ? (
           <Button variant="outline" onClick={() => toggleRsvp.mutate()}>{paid ? "You're booked · Cancel" : "Cancel RSVP"}</Button>
         ) : paid && isOwner ? (
           <Button onClick={async () => { await supabase.rpc("yogo_owner_book", { p_class: cls.id }); qc.invalidateQueries({ queryKey: ["my-rsvp", id, user?.id] }); qc.invalidateQueries({ queryKey: ["rsvp-count", id] }); }}>Join free (owner)</Button>
         ) : paid ? (
           <Button disabled={full} onClick={() => setPay("class")}>{full ? "Class full" : `Book for ${money(cls.price_cents)}`}</Button>
+        ) : !isOwner && !subState?.active && cls.instructor ? (
+          <SubscribeButton instructor={cls.instructor} />
         ) : (
           <Button onClick={() => toggleRsvp.mutate()} disabled={full}>{full ? "Class full" : "RSVP"}</Button>
         )}

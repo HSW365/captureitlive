@@ -5,11 +5,10 @@ import { MEMBERSHIP_PRICE, INSTRUCTOR_PRICE, INSTRUCTOR_MIN_CLASS } from "@/lib/
 const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}.jpg`;
 
 const included = [
+  "Your instructor's classes, live in the app",
   "The community feed: post, comment and follow",
-  "Every instructor on CaptureItLive, one tap to follow",
-  "Unlimited class RSVPs, including paid sessions",
   "Direct messages with instructors and students",
-  "List and fill your own classes if you teach",
+  "Pay your instructor directly",
   "The Learn library: breathing, stretching, meditation",
 ];
 
@@ -35,7 +34,7 @@ export default function Landing() {
                 CaptureItLive is where instructors and students find each other, fill classes and keep practicing together between sessions.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/signup"><Button size="lg">Join for ${MEMBERSHIP_PRICE} a month</Button></Link>
+                <Link href="/instructors"><Button size="lg">Find your instructor</Button></Link>
                 <Link href="/classes">
                   <Button size="lg" variant="outline" className="border-white/35 text-white hover:bg-white/10">See this week's classes</Button>
                 </Link>
@@ -87,7 +86,7 @@ export default function Landing() {
             <h2 className="text-4xl md:text-6xl font-bold leading-[0.95]">Practice for ${MEMBERSHIP_PRICE}. Teach and get paid.</h2>
             <div className="mt-10 flex items-baseline gap-3">
               <span className="text-[96px] md:text-[132px] font-extrabold leading-none tracking-[-0.05em]">${MEMBERSHIP_PRICE}</span>
-              <span className="text-white/60 text-xl">a month</span>
+              <span className="text-white/60 text-xl">a month, per instructor</span>
             </div>
             <ul className="mt-8 grid gap-3 text-white/85 text-lg">
               {included.map((x) => (
@@ -99,11 +98,11 @@ export default function Landing() {
             </ul>
             <div className="mt-10 flex flex-wrap items-center gap-5">
               <Link href="/signup"><Button size="lg">Create your account</Button></Link>
-              <span className="text-white/55 text-sm">Pay by Cash App or Zelle. No card needed.</span>
+              <span className="text-white/55 text-sm">Card, Cash App or Zelle, whichever your instructor accepts.</span>
             </div>
             <div className="mt-10 rounded-2xl border border-white/15 p-6">
               <p className="text-sm uppercase tracking-widest text-coral-500 font-semibold">For instructors · ${INSTRUCTOR_PRICE}/mo</p>
-              <p className="text-white/85 text-lg mt-2">Host classes of {INSTRUCTOR_MIN_CLASS}+, set your own price, get paid directly by your students and keep 100% of every class fee and tip.</p>
+              <p className="text-white/85 text-lg mt-2">Host classes of {INSTRUCTOR_MIN_CLASS}+, set your own price, get paid directly by your students and keep 100% of every subscription, class fee and tip, minus processing fees.</p>
               <Link href="/pricing" className="inline-block mt-4 font-semibold text-white underline underline-offset-4">Start teaching</Link>
             </div>
           </div>

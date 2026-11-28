@@ -1,5 +1,5 @@
-// CaptureItLive membership — $8/month. Paid by Cash App or Zelle.
-// Members report their payment in-app (yogo_pay_claim); the owner confirms it in the HSW365 payments console.
+// Students pay $8/month to each instructor they subscribe to, directly. The instructor confirms it in their dashboard.
+// The instructor plan ($99/month) is paid to HSW365 by Cash App or Zelle.
 export const MEMBERSHIP_PRICE = 8;
 export const CASHAPP_URL = "https://cash.app/$hsw365/8";
 export const CASHAPP_TAG = "$hsw365";
