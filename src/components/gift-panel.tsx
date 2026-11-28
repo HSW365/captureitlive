@@ -83,7 +83,7 @@ export function BuyCoins({ onClose }: { onClose: () => void }) {
 
 /** Live gifting rail for a session: gift feed for everyone, gift picker for attendees. */
 export function LiveGifts({ instructor, classId, live }: { instructor: Profile; classId: string; live: boolean }) {
-  const { user } = useAuth();
+  const { user, isCoOwner } = useAuth();
   const qc = useQueryClient();
   const mine = user?.id === instructor.id;
   const [buy, setBuy] = useState(false);
@@ -140,7 +140,7 @@ export function LiveGifts({ instructor, classId, live }: { instructor: Profile; 
             <Coins size={15} className="text-amber-300" /> {fmtCoins(wallet?.coins ?? 0)}{wallet?.pending_coins ? <span className="text-white/50 font-normal"> +{fmtCoins(wallet.pending_coins)}</span> : null}
           </button>
         )}
-        {mine && <span className="text-sm text-white/70">{fmtCoins(totalCoins)} coins · you earn 70%</span>}
+        {mine && <span className="text-sm text-white/70">{fmtCoins(totalCoins)} coins · you earn {isCoOwner ? "100%" : "70%"}</span>}
       </div>
 
       {B && burst && (

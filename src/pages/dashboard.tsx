@@ -18,7 +18,9 @@ import { loadWallet, CASHOUT_MIN_CENTS, giftById, type GiftRow } from "@/lib/gif
 
 function GiftEarnings({ profile }: { profile: Profile }) {
   const qc = useQueryClient();
-  const methods = payMethods(profile);
+  const { isCoOwner } = useAuth();
+  // Cash outs are sent by hand, so card checkout links are not a cash-out destination.
+  const methods = payMethods(profile).filter((m) => m.id !== "stripe");
   const [method, setMethod] = useState(methods[0]?.id ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ function GiftEarnings({ profile }: { profile: Profile }) {
       <div className="rounded-3xl bg-moss-900 text-white p-6">
         <p className="text-xs uppercase tracking-widest opacity-60">Ready to cash out</p>
         <p className="font-display text-5xl font-medium mt-2">{money(bal)}</p>
-        <p className="text-sm opacity-60 mt-1">{money(w?.lifetime_earned_cents ?? 0)} earned from gifts all time · you keep 70% of every gift</p>
+        <p className="text-sm opacity-60 mt-1">{money(w?.lifetime_earned_cents ?? 0)} earned from gifts all time · you keep {isCoOwner ? "100%" : "70%"} of every gift</p>
         {methods.length === 0 ? (
           <Link href="/profile/edit" className="inline-block mt-5 underline font-semibold">Add a payout method to cash out</Link>
         ) : w?.payout_pending ? (

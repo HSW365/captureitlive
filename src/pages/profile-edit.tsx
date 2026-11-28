@@ -22,14 +22,19 @@ export default function ProfileEdit() {
     pay_venmo: profile?.pay_venmo ?? "",
     pay_paypal: profile?.pay_paypal ?? "",
     pay_zelle: profile?.pay_zelle ?? "",
+    pay_stripe: profile?.pay_stripe ?? "",
   });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) return;
+    setError(null);
+    const stripe = form.pay_stripe.trim().split("?")[0];
+    if (stripe && !/^https:\/\/(buy|donate)\.stripe\.com\/[A-Za-z0-9_]+$/.test(stripe)) return setError("Paste your Stripe payment link. It starts with https://buy.stripe.com/ or https://donate.stripe.com/");
     setSaving(true);
-    await supabase.from("yogo_profiles").update({
+    const { error } = await supabase.from("yogo_profiles").update({
       full_name: form.full_name,
       headline: form.headline,
       bio: form.bio,
@@ -41,8 +46,10 @@ export default function ProfileEdit() {
       pay_venmo: form.pay_venmo.trim().replace(/^@/, "") || null,
       pay_paypal: form.pay_paypal.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, "") || null,
       pay_zelle: form.pay_zelle.trim() || null,
+      pay_stripe: stripe || null,
       updated_at: new Date().toISOString(),
     }).eq("id", profile.id);
+    if (error) { setSaving(false); return setError(error.message); }
     await refreshProfile();
     setSaving(false);
     setLocation("/dashboard");
@@ -70,6 +77,11 @@ export default function ProfileEdit() {
               <p className="font-display text-lg font-medium">How students pay you</p>
               <p className="text-xs text-muted-foreground mt-1">Class fees and tips go straight to you. Add at least one.</p>
             </div>
+            <div>
+              <Label>Stripe payment link (cards, Apple Pay)</Label>
+              <Input value={form.pay_stripe} onChange={(e) => setForm({ ...form, pay_stripe: e.target.value })} placeholder="https://buy.stripe.com/..." inputMode="url" autoCapitalize="none" />
+              <p className="text-xs text-muted-foreground mt-1">In your own Stripe account, create a Payment Link where customers choose the amount, then paste it here. Your bank details stay with Stripe, and only Stripe's processing fee comes out.</p>
+            </div>
             <div><Label>Cash App $cashtag</Label><Input value={form.pay_cashapp} onChange={(e) => setForm({ ...form, pay_cashapp: e.target.value })} placeholder="$yourtag" /></div>
             <div><Label>Venmo username</Label><Input value={form.pay_venmo} onChange={(e) => setForm({ ...form, pay_venmo: e.target.value })} placeholder="@yourname" /></div>
             <div><Label>PayPal.me username</Label><Input value={form.pay_paypal} onChange={(e) => setForm({ ...form, pay_paypal: e.target.value })} placeholder="yourname" /></div>
@@ -78,6 +90,7 @@ export default function ProfileEdit() {
         )}
         <div><Label>Website</Label><Input value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /></div>
         <div><Label>Instagram</Label><Input value={form.instagram} onChange={(e) => setForm({ ...form, instagram: e.target.value })} placeholder="@handle" /></div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button>
       </form>
     </div>

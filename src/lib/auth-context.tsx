@@ -21,6 +21,7 @@ interface AuthContextValue {
   isInstructor: boolean;
   isOwner: boolean;
   coOwnerInvited: boolean;
+  isCoOwner: boolean;
   refreshMembership: () => Promise<void>;
   requireMember: () => boolean;
   signUp: (email: string, password: string, fullName: string, role: "instructor" | "student") => Promise<{ error: string | null }>;
@@ -124,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, coOwnerInvited, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, membership, isMember, isInstructor, isOwner, coOwnerInvited, isCoOwner: !!user && coOwner.active, refreshMembership, requireMember, signUp, signIn, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

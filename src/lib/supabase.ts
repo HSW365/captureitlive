@@ -25,6 +25,7 @@ export interface Profile {
   instructor_until?: string | null;
   pay_cashapp?: string | null;
   pay_zelle?: string | null;
+  pay_stripe?: string | null;
   pay_venmo?: string | null;
   pay_paypal?: string | null;
 }

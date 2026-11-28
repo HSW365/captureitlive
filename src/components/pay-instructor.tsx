@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Heart, X } from "lucide-react";
 
-type Method = "cashapp" | "zelle" | "venmo" | "paypal";
+type Method = "stripe" | "cashapp" | "zelle" | "venmo" | "paypal";
 const clean = (s: string) => s.trim().replace(/^[@$]/, "");
 
 export function payMethods(p: Profile) {
   const out: { id: Method; label: string; handle: string; color: string }[] = [];
+  if (p.pay_stripe) out.push({ id: "stripe", label: "Card", handle: p.pay_stripe, color: "#635BFF" });
   if (p.pay_cashapp) out.push({ id: "cashapp", label: "Cash App", handle: "$" + clean(p.pay_cashapp), color: "#00C244" });
   if (p.pay_venmo) out.push({ id: "venmo", label: "Venmo", handle: "@" + clean(p.pay_venmo), color: "#008CFF" });
   if (p.pay_paypal) out.push({ id: "paypal", label: "PayPal", handle: clean(p.pay_paypal), color: "#003087" });
@@ -19,6 +20,7 @@ export function payMethods(p: Profile) {
 }
 
 function payLink(m: Method, handle: string, dollars: number, note: string) {
+  if (m === "stripe") return handle;
   const h = clean(handle);
   if (m === "cashapp") return `https://cash.app/$${h}/${dollars}`;
   if (m === "venmo") return `https://venmo.com/${h}?txn=pay&amount=${dollars}&note=${encodeURIComponent(note)}`;
@@ -125,7 +127,7 @@ export function PayInstructor({ instructor, classId, classTitle, priceCents, kin
                   <button key={x.id} type="button" onClick={() => { setMethod(x.id); setStep("pick"); }}
                     className={`rounded-xl border px-3 py-2.5 text-left ${method === x.id ? "border-coral-500 bg-coral-50" : "border-input"}`}>
                     <span className="block text-sm font-semibold">{x.label}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{x.handle}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{x.id === "stripe" ? "Secure checkout by Stripe" : x.handle}</span>
                   </button>
                 ))}
               </div>
@@ -137,9 +139,11 @@ export function PayInstructor({ instructor, classId, classTitle, priceCents, kin
             </button>
             {m?.id === "zelle" && step === "sent" && <p className="text-xs text-muted-foreground text-center mt-2">Copied. Send {money(total * 100)} to {m.handle} in your bank's Zelle.</p>}
 
+            {m?.id === "stripe" && <p className="text-xs text-muted-foreground text-center mt-2">Enter {money(total * 100)} on the Stripe page, then come back and tap "I've paid".</p>}
+
             {step === "sent" && (
               <div className="mt-5 space-y-3">
-                <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={m?.id === "zelle" ? "Name on your Zelle account" : "Your handle so they can match it"} />
+                <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={m?.id === "zelle" ? "Name on your Zelle account" : m?.id === "stripe" ? "Email you used at checkout" : "Your handle so they can match it"} />
                 {err && <p className="text-sm text-destructive">{err}</p>}
                 <Button className="w-full" disabled={busy || ref.trim().length < 2} onClick={report}>{busy ? "Sending" : "I've paid"}</Button>
               </div>
