@@ -37,6 +37,7 @@ export function Nav() {
               {l.label}
             </Link>
           ))}
+          <a href="https://hsw365.github.io/HSW365MEDIA/investment/?app=captureitlive" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-muted-foreground hover:text-foreground">Investment</a>
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
@@ -72,6 +73,7 @@ export function Nav() {
               {l.label}
             </Link>
           ))}
+          <a href="https://hsw365.github.io/HSW365MEDIA/investment/?app=captureitlive" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-muted-foreground hover:text-foreground">Investment</a>
           {user && profile ? (
             <>
               {isOwner && <Link href="/admin/payouts" onClick={() => setOpen(false)} className="text-sm font-medium">Owner</Link>}
