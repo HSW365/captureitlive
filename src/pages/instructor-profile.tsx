@@ -24,7 +24,7 @@ export default function InstructorProfile() {
   useEffect(() => { if (invited && id) { try { localStorage.setItem("cil_invite", id); } catch { /* ignore */ } } }, [invited, id]);
 
   async function startConversation() {
-    if (!user || !id) return;
+    if (!user || !id || !requireMember()) return;
     setMessaging(true);
     try {
       const conversationId = await findOrCreateConversation(user.id, id);

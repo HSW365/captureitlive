@@ -172,3 +172,9 @@ body::before {
 
 /* Owner login opens from the footer link; the floating tab covered the menu */
 .hswo-tab { display: none !important; }
+
+/* Cards inside a grid may shrink to the screen instead of pushing the page sideways on phones. */
+@layer base { .grid > * { min-width: 0; } }
+
+/* The glow behind a page must not make it scroll sideways. */
+main { overflow-x: clip; }

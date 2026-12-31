@@ -30,7 +30,7 @@ function useConversations(myId?: string) {
         .select("conversation_id")
         .eq("profile_id", myId!);
 
-      const conversationIds = (memberships ?? []).map((m) => m.conversation_id);
+      const conversationIds: string[] = (memberships ?? []).map((m: { conversation_id: string }) => m.conversation_id);
       if (conversationIds.length === 0) return [];
 
       const { data: allMembers } = await supabase
@@ -113,6 +113,7 @@ function ChatThread({ conversationId }: { conversationId: string }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data: other } = useQuery({
@@ -131,6 +132,7 @@ function ChatThread({ conversationId }: { conversationId: string }) {
 
   const { data: messages } = useQuery({
     queryKey: ["messages", conversationId],
+    refetchInterval: 4000, // new messages show up on their own
     queryFn: async () => {
       const { data } = await supabase
         .from("yogo_messages")
@@ -142,21 +144,6 @@ function ChatThread({ conversationId }: { conversationId: string }) {
   });
 
   useEffect(() => {
-    const channel = supabase
-      .channel(`messages-${conversationId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "yogo_messages", filter: `conversation_id=eq.${conversationId}` },
-        () => {
-          qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-          qc.invalidateQueries({ queryKey: ["conversations", profile?.id] });
-        }
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [conversationId, qc, profile?.id]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages?.length]);
 
@@ -166,11 +153,13 @@ function ChatThread({ conversationId }: { conversationId: string }) {
     setSending(true);
     const content = draft.trim();
     setDraft("");
-    await supabase.from("yogo_messages").insert({
-      conversation_id: conversationId,
-      sender_id: profile.id,
-      content,
-    });
+    const { error } = await supabase.from("yogo_messages").insert({ conversation_id: conversationId, content });
+    if (error) { setDraft(content); setSendError(error.message); }
+    else {
+      setSendError(null);
+      qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversations", profile.id] });
+    }
     setSending(false);
   }
 
@@ -200,6 +189,7 @@ function ChatThread({ conversationId }: { conversationId: string }) {
         <div ref={bottomRef} />
       </div>
 
+      {sendError && <p role="alert" className="px-5 pt-3 text-sm text-destructive">{sendError}</p>}
       <form onSubmit={send} className="p-4 border-t border-border flex items-center gap-3">
         <input
           value={draft}

@@ -18,7 +18,7 @@ async function fetchFeed(userId: string | undefined): Promise<Post[]> {
     .limit(50);
   if (error) throw error;
 
-  const ids = (posts ?? []).map((p) => p.id);
+  const ids = (posts ?? []).map((p: Post) => p.id);
   const [{ data: likes }, { data: comments }, { data: myLikes }] = await Promise.all([
     supabase.from("yogo_post_likes").select("post_id"),
     supabase.from("yogo_post_comments").select("post_id"),

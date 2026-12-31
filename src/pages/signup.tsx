@@ -36,7 +36,7 @@ export default function SignUp() {
     }
     setLoading(false);
     if (invite && role === "student") {
-      const { data: { user: me } } = await supabase.auth.getUser();
+      const me = (await supabase.auth.getSession()).data.session?.user;
       if (me && me.id !== invite) await supabase.from("yogo_follows").insert({ follower_id: me.id, following_id: invite });
       try { localStorage.removeItem("cil_invite"); } catch { /* ignore */ }
       return setLocation(`/instructors/${invite}`);

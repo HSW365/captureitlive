@@ -1,9 +1,46 @@
-import { createClient } from "@supabase/supabase-js";
+import "./hswdb.js";
 
-const supabaseUrl = "https://ucgymjcenpddqshokybj.supabase.co";
-const supabaseAnonKey = "sb_publishable_jhGeMveNoNVrWMP3T3Nzvw_4P8XuhMc";
+// Accounts and data live on the free HSW365 helper. hswdb.js speaks the same query style the pages already use.
+export interface User { id: string; email: string; created_at?: string }
+export interface Session { access_token: string; user: User }
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Res = { data: any; error: { message: string } | null; count?: number | null };
+type AuthRes = { data: { user?: User; session?: Session }; error: { message: string } | null };
+interface Query extends PromiseLike<Res> {
+  select(c?: string, o?: { count?: string; head?: boolean }): Query;
+  insert(v: unknown): Query; update(v: unknown): Query; delete(): Query;
+  eq(c: string, v: unknown): Query; neq(c: string, v: unknown): Query; gte(c: string, v: unknown): Query; in(c: string, v: unknown[]): Query;
+  order(c: string, o?: { ascending: boolean }): Query; limit(n: number): Query; single(): Query; maybeSingle(): Query;
+}
+interface Client {
+  from(table: string): Query;
+  rpc(fn: string, args?: Record<string, unknown>): Promise<Res>;
+  auth: {
+    getSession(): Promise<{ data: { session: Session | null } }>;
+    signUp(b: { email: string; password: string; meta: Record<string, unknown> }): Promise<AuthRes>;
+    signInWithPassword(b: { email: string; password: string }): Promise<AuthRes>;
+    ownerSignIn(token: string): Promise<AuthRes>;
+    signOut(): Promise<{ error: null }>;
+  };
+}
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const db: Client = (window as any).HSWDB("https://hsw365-chat.onrender.com/capture", "cil_session");
+const listeners = new Set<(s: Session | null) => void>();
+const tell = (s: Session | null) => listeners.forEach((f) => f(s));
+const entered = async (p: Promise<AuthRes>) => { const r = await p; if (!r.error) tell(r.data.session ?? null); return r; };
+
+export const supabase = {
+  from: db.from,
+  rpc: db.rpc,
+  auth: {
+    getSession: db.auth.getSession,
+    signUp: (b: Parameters<Client["auth"]["signUp"]>[0]) => entered(db.auth.signUp(b)),
+    signInWithPassword: (b: { email: string; password: string }) => entered(db.auth.signInWithPassword(b)),
+    ownerSignIn: (token: string) => entered(db.auth.ownerSignIn(token)),
+    signOut: async () => { await db.auth.signOut(); tell(null); },
+    onChange: (f: (s: Session | null) => void) => { listeners.add(f); return () => { listeners.delete(f); }; },
+  },
+};
 
 export interface Profile {
   id: string;

@@ -5,7 +5,7 @@ A community platform connecting yoga instructors and students worldwide — buil
 ## Stack
 - React 18 + TypeScript + Vite (static build, hash-based routing for GitHub Pages)
 - Tailwind CSS with a custom "sunrise energy" design system (coral, amber, teal, violet)
-- Supabase (Postgres + Auth) — tables prefixed `yogo_`, row-level security on everything
+- HSW365 helper (`chat-relay/capture.js` in the HSW365MEDIA repo) for accounts, data and rules; `src/lib/hswdb.js` is its client
 - TanStack Query for data fetching/caching
 
 ## Local development
@@ -18,4 +18,4 @@ npm run dev
 Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and publishes to GitHub Pages automatically. Enable Pages in repo settings → Pages → Source: GitHub Actions.
 
 ## Database
-Supabase project `friendy` (ref `ucgymjcenpddqshokybj`). Schema: profiles, posts, likes, comments, classes, RSVPs, follows — all `yogo_`-prefixed to coexist safely with other apps sharing this project.
+The back end is `/capture` on the free HSW365 helper. Who can see or change what is set per table in `chat-relay/capture.js`.

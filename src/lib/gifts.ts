@@ -1,7 +1,7 @@
 import { Flower2, HandHeart, Sun, Gem, Crown, Sparkles, type LucideIcon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
-// 1 coin = 1 cent. Instructor earns 70% of every gift, HSW365 keeps 30%. Must match yogo_gift_price / yogo_coin_pack in Supabase.
+// 1 coin = 1 cent. Instructor earns 70% of every gift, HSW365 keeps 30%. Must match GIFTS / PACKS in chat-relay/capture.js (HSW365MEDIA repo).
 export const INSTRUCTOR_SHARE = 0.7;
 export const CASHOUT_MIN_CENTS = 2000;
 

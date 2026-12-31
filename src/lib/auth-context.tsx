@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
-import { supabase, Profile } from "./supabase";
+import { supabase, Profile, User } from "./supabase";
 import { OWNER_EMAILS } from "./config";
 
 export interface Membership {
@@ -59,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    return supabase.auth.onChange((session) => {
       setUser(session?.user ?? null);
       if (session?.user) {
         loadProfile(session.user.id);
@@ -69,23 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCoOwner({ active: false, invited: false });
       }
     });
-
-    return () => listener.subscription.unsubscribe();
   }, []);
 
-  // One step: the account is created confirmed server-side (no confirmation email), then signed in.
+  // One step: the account is created ready to use (no confirmation email) and signed in.
   async function signUp(email: string, password: string, fullName: string, role: "instructor" | "student") {
-    const r = await fetch("https://ucgymjcenpddqshokybj.supabase.co/functions/v1/yogo-signup", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password, fullName, role }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (j.error) return { error: j.error as string };
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: j.exists ? "That email already has an account. Log in instead." : error.message };
+    const { data, error } = await supabase.auth.signUp({ email, password, meta: { full_name: fullName, role } });
+    if (error) return { error: error.message };
     if (data.user) await loadProfile(data.user.id);
-    await loadMembership();
     return { error: null };
   }
 

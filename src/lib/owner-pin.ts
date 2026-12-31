@@ -12,14 +12,7 @@ declare global {
 // PIN-only owner sign-in: owner-login.js checks the PIN, this turns that proof into an owner session.
 window.HSW_APP_TOKEN = async (token) => {
   try {
-    const r = await fetch("https://ucgymjcenpddqshokybj.supabase.co/functions/v1/yogo-owner-pin", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ a: "token", token }),
-    });
-    const j = await r.json();
-    if (!j.ok) return j.error ?? "Owner sign-in failed. Try again.";
-    const { error } = await supabase.auth.verifyOtp({ token_hash: j.token_hash, type: "magiclink" });
+    const { error } = await supabase.auth.ownerSignIn(token);
     if (error) return error.message;
     window.location.hash = "#/admin/payouts";
     return null;

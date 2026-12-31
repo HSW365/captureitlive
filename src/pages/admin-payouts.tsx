@@ -1,16 +1,40 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { money } from "@/components/pay-instructor";
 
 interface Payout { id: string; full_name: string; amount_cents: number; method: string; handle: string; status: string; created_at: string; decided_at: string | null }
 interface Overview { pending: Payout[]; recent: Payout[]; gift_coins_30d: number; instructor_cents_30d: number; coin_sales_cents_30d: number; owed_cents: number }
 
 
+/** The owner makes a one-time code. The person signs up with that email and enters the code once. */
+function InviteCoOwner() {
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  async function make(e: React.FormEvent) {
+    e.preventDefault();
+    const { data, error } = await supabase.rpc("yogo_co_owner_invite", { p_email: email });
+    setMsg(error ? error.message : `Code for ${email}: ${data.code}. It works once, for 14 days.`);
+  }
+  return (
+    <form onSubmit={make} className="mt-12 rounded-2xl border border-border p-5">
+      <h2 className="font-display text-xl font-medium">Add a co-owner</h2>
+      <p className="text-sm text-muted-foreground mt-1">Co-owners see this page and get full access. They sign up with this email, then enter the code on the Request a change page.</p>
+      <div className="flex flex-wrap gap-2 mt-4">
+        <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their email" aria-label="Their email" className="flex-1 min-w-[180px]" />
+        <Button type="submit">Make code</Button>
+      </div>
+      {msg && <p role="status" className="mt-3 text-sm font-medium break-words">{msg}</p>}
+    </form>
+  );
+}
+
 export default function AdminPayouts() {
-  const { isOwner: owner } = useAuth();
+  const { isOwner: owner, isCoOwner } = useAuth();
   const qc = useQueryClient();
   const { data, error } = useQuery({
     queryKey: ["admin-payouts"],
@@ -60,6 +84,7 @@ export default function AdminPayouts() {
           </div>
         </>
       )}
+      {!isCoOwner && <InviteCoOwner />}
     </div>
   );
 }
